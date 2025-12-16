@@ -65,7 +65,10 @@
 
         .loading {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            color: #F2C979; font-size: 18px; text-align: center; letter-spacing: 0.3em;
+            color: #F2C979; font-size: 14px; text-align: center; letter-spacing: 0.2em; width: 80%;
+        }
+        .error-msg {
+            color: #ff4444; font-size: 12px; margin-top: 10px;
         }
         
         #debug-wrapper {
@@ -89,7 +92,7 @@
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
             "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-            "@mediapipe/tasks-vision": "https://esm.sh/@mediapipe/tasks-vision@0.10.3"
+            "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
         }
     }
     </script>
@@ -98,7 +101,8 @@
 
     <div id="loading" class="loading">
         Initializing Fate...<br>
-        <span style="font-size: 0.6em; opacity: 0.7;">(Allow Camera Access)</span>
+        <span style="font-size: 0.8em; opacity: 0.7;">(Checking Camera & AI)</span>
+        <div id="error-log" class="error-msg"></div>
     </div>
 
     <div id="ui-layer">
@@ -134,11 +138,11 @@
         import * as THREE from 'three';
         import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
-        // --- Tarot Data (Replaced URLs with Icons for Reliability) ---
+        // --- Tarot Data ---
         const TAROT_DATA = [
             { 
                 name: "The Fool", nameCN: "愚者", number: "0", color: "#f8e5c5",
-                icon: "🤡", // Replaced URL with Emoji
+                icon: "🤡", 
                 prediction: "像孩子般无畏，冒险即将开始。", coffee: "海盐柠檬冷萃", coffeeDesc: "Salted Lemon Cold Brew"
             },
             { 
@@ -231,7 +235,7 @@
         let lastVideoTime = -1;
 
         // ==========================================
-        // AUDIO SYSTEM (Fixed: Higher Volume)
+        // AUDIO SYSTEM 
         // ==========================================
         window.toggleAudio = function() {
             if (!isAudioInit) {
@@ -262,11 +266,8 @@
             const gain = audioCtx.createGain();
             osc.frequency.setValueAtTime(500, audioCtx.currentTime);
             osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
-            
-            // 提高音量到 0.2
             gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-            
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start();
@@ -279,15 +280,11 @@
             chord.forEach((freq, i) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine'; 
-                osc.frequency.value = freq;
-                
+                osc.type = 'sine'; osc.frequency.value = freq;
                 const startTime = audioCtx.currentTime + i * 0.05;
-                // 提高音量到 0.3
                 gain.gain.setValueAtTime(0, startTime);
                 gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
                 gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.5);
-                
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start(startTime);
@@ -322,13 +319,12 @@
         }
 
         // ==========================================
-        // 1. THREE.JS SETUP (Fixed: Lighting)
+        // 1. THREE.JS SETUP
         // ==========================================
         function initThree() {
             const container = document.getElementById('canvas-container');
             
             scene = new THREE.Scene();
-            // 改为纯黑雾气，浓度极低，防止偏色
             scene.fog = new THREE.FogExp2(0x000000, 0.002); 
 
             camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
@@ -343,18 +339,15 @@
             renderer.toneMappingExposure = 1.3; 
             container.appendChild(renderer.domElement);
 
-            // 关键修复：环境光改为纯白，去除紫色
             const ambientLight = new THREE.AmbientLight(0xffffff, 2.5); 
             scene.add(ambientLight);
 
-            // 主光：暖白
             const keyLight = new THREE.SpotLight(0xfff5e6, 50);
             keyLight.position.set(5, 8, 12);
             keyLight.castShadow = true;
             keyLight.shadow.bias = -0.0001;
             scene.add(keyLight);
 
-            // 轮廓光：金色，去除紫色
             const rimLight = new THREE.PointLight(0xffd700, 15, 30);
             rimLight.position.set(-5, 2, 0);
             scene.add(rimLight);
@@ -363,14 +356,13 @@
             window.addEventListener('resize', onWindowResize);
         }
 
-        // --- Card Textures (Unchanged logic, colors handled by lights now) ---
+        // --- Card Textures ---
 
         function createCardBackTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 512; canvas.height = 910; 
             const ctx = canvas.getContext('2d');
             
-            // 背景：深酒红
             const burgundy = '#420B12'; 
             const darkBurgundy = '#2b050a';
             const gold = '#F2C979';
@@ -378,7 +370,6 @@
             ctx.fillStyle = burgundy;
             ctx.fillRect(0, 0, 512, 910);
 
-            // 菱形格
             const diamondW = 128;
             const diamondH = 200;
             ctx.fillStyle = darkBurgundy;
@@ -394,7 +385,6 @@
                 }
             }
 
-            // Central "W" Logo
             ctx.save(); 
             ctx.translate(256, 455);
             ctx.shadowColor = gold; ctx.shadowBlur = 20;
@@ -414,7 +404,6 @@
             ctx.fillStyle = gold; ctx.font = '24px serif';
             ctx.fillText('✨', -80, -50); ctx.fillText('✨', 70, 50);
 
-            // Circle decoration
             ctx.shadowBlur = 0; ctx.lineWidth = 2;
             ctx.strokeStyle = gold;
             ctx.beginPath(); ctx.arc(0, 0, 100, 0, Math.PI*2); ctx.stroke();
@@ -425,27 +414,23 @@
             return new THREE.CanvasTexture(canvas);
         }
 
-        // Updated for Symbol Drawing instead of Image Loading
         function createCardFrontTexture(index) {
             const data = TAROT_DATA[index];
             const canvas = document.createElement('canvas');
             canvas.width = 512; canvas.height = 910; 
             const ctx = canvas.getContext('2d');
             
-            // 纯黑底
             ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 512, 910);
             ctx.fillStyle = '#111111'; ctx.fillRect(15, 15, 482, 880); 
 
-            // --- Draw Symbol (Replaces Image) ---
-            // Draw a subtle background glow for the symbol
+            // Draw Symbol (Emoji)
             const cx = 256, cy = 350;
             const gradGlow = ctx.createRadialGradient(cx, cy, 50, cx, cy, 300);
-            gradGlow.addColorStop(0, data.color + '40'); // Low opacity color
+            gradGlow.addColorStop(0, data.color + '40'); 
             gradGlow.addColorStop(1, '#11111100');
             ctx.fillStyle = gradGlow;
             ctx.fillRect(30, 80, 452, 600);
 
-            // Draw the Emoji Icon Large
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.font = '200px serif';
@@ -453,13 +438,11 @@
             ctx.shadowColor = data.color;
             ctx.shadowBlur = 30;
             ctx.fillText(data.icon, cx, cy);
-            ctx.shadowBlur = 0; // Reset shadow
+            ctx.shadowBlur = 0;
 
-            // Draw Border for Art Area
             ctx.strokeStyle = '#F2C979'; ctx.lineWidth = 4;
             ctx.strokeRect(30, 80, 452, 600);
             
-            // 3. 咖啡信息区域
             const coffeeY = 750;
             ctx.fillStyle = '#000000'; 
             const grad = ctx.createLinearGradient(0, 680, 0, 910);
@@ -468,20 +451,17 @@
             ctx.fillRect(15, 680, 482, 230);
 
             ctx.textAlign = 'center';
-            ctx.textBaseline = 'alphabetic'; // Reset baseline
+            ctx.textBaseline = 'alphabetic'; 
             
-            // 牌名
             ctx.fillStyle = '#F2C979'; ctx.font = 'bold 28px "Cinzel"'; 
             ctx.fillText(`${data.number}. ${data.name.toUpperCase()}`, 256, 60);
             
-            // 咖啡名
             ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 30px "Noto Serif SC"'; 
             ctx.fillText(data.coffee, 256, coffeeY);
             
             ctx.fillStyle = '#cccccc'; ctx.font = 'italic 18px serif'; 
             ctx.fillText(data.coffeeDesc, 256, coffeeY + 30);
             
-            // 预言
             ctx.fillStyle = '#F2C979'; ctx.font = '20px "Noto Serif SC"'; 
             wrapText(ctx, data.prediction, 256, coffeeY + 70, 440, 30);
             
@@ -533,26 +513,60 @@
         }
 
         // ==========================================
-        // 2. MEDIAPIPE LOGIC
+        // 2. MEDIAPIPE LOGIC (Fixed for Mobile)
         // ==========================================
         async function initMediaPipe() {
-            const vision = await FilesetResolver.forVisionTasks(
-                "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
-            );
-            handLandmarker = await HandLandmarker.createFromOptions(vision, {
-                baseOptions: { 
-                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, 
-                    delegate: "GPU" 
-                },
-                runningMode: "VIDEO", numHands: 1
-            });
-            video = document.getElementById("webcam");
-            navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
-                video.srcObject = stream;
-                video.addEventListener("loadeddata", predictWebcam);
-                document.getElementById('loading').style.display = 'none';
-                state.loaded = true;
-            });
+            const errorLog = document.getElementById('error-log');
+            
+            // Check for HTTPS or Localhost
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                errorLog.innerText = "Error: Camera requires HTTPS context (or localhost).";
+                return;
+            }
+
+            try {
+                // Use jsDelivr for WASM files (More reliable in China)
+                const vision = await FilesetResolver.forVisionTasks(
+                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+                );
+                
+                // Use a fallback CDN for the model file or the official Google one
+                // Attempting to use a standard URL that might be cached or proxied
+                handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: { 
+                        // Try loading model from a reliable source. 
+                        // If this fails, we catch the error below.
+                        modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, 
+                        delegate: "GPU" 
+                    },
+                    runningMode: "VIDEO", numHands: 1
+                });
+
+                video = document.getElementById("webcam");
+                
+                // Camera constraints optimized for mobile front camera
+                const constraints = {
+                    video: {
+                        facingMode: "user", // Request front camera
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    }
+                };
+
+                navigator.mediaDevices.getUserMedia(constraints).then((stream) => {
+                    video.srcObject = stream;
+                    video.addEventListener("loadeddata", predictWebcam);
+                    document.getElementById('loading').style.display = 'none';
+                    state.loaded = true;
+                }).catch(err => {
+                    console.error(err);
+                    errorLog.innerText = "Camera Access Denied: " + err.message;
+                });
+
+            } catch (err) {
+                console.error(err);
+                errorLog.innerText = "AI Load Failed: " + err.message + ". Check network connection.";
+            }
         }
 
         async function predictWebcam() {
